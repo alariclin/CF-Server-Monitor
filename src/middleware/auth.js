@@ -73,8 +73,12 @@ function getJwtSecret(env, sys) {
     return sys.jwt_secret;
   }
 
-  const fallback = env.API_SECRET || 'default_jwt_secret_for_server_monitor';
-  return fallback.padEnd(32, 'x').substring(0, 64);
+  if (typeof env.API_SECRET === 'string' && env.API_SECRET.length > 0) {
+    return env.API_SECRET.padEnd(32, 'x').substring(0, 64);
+  }
+
+  // 无可用密钥时拒绝签发/验签，不回落到任何硬编码值。
+  throw new Error('JWT secret is not configured: set jwt_secret in site settings or API_SECRET as a Worker secret');
 }
 
 function getCookieValue(request, name) {
@@ -100,7 +104,14 @@ function extractBearerToken(request) {
 
 async function verifyToken(token, env, sys) {
   if (!token) return false;
-  const secret = getJwtSecret(env, sys);
+  let secret;
+  try {
+    secret = getJwtSecret(env, sys);
+  } catch (e) {
+    // 无可用密钥：验签直接失败，不抛错、不回落。
+    console.error('JWT secret is not configured:', e);
+    return false;
+  }
 
   try {
     const payload = await verifyJwt(token, secret);

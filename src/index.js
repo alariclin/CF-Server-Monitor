@@ -40,9 +40,12 @@ function cleanThemeAssetResponse(response) {
 }
 
 async function getEncryptionKey(env, sys) {
-  let secret = (sys && sys.jwt_secret) || env.TURNSTILE_SECRET_KEY || env.API_SECRET || 'default_secret_key_for_turnstile_encryption';
-  secret += '_turnstile';
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+  const secret = (sys && sys.jwt_secret) || env.TURNSTILE_SECRET_KEY || env.API_SECRET;
+  if (!secret) {
+    throw new Error('Turnstile encryption key is not configured: set jwt_secret, TURNSTILE_SECRET_KEY or API_SECRET');
+  }
+  const keySecret = secret + '_turnstile';
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(keySecret));
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
     new Uint8Array(hash).slice(0, 32),

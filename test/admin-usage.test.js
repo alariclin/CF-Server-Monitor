@@ -169,7 +169,9 @@ function makeSortOrderDb() {
 }
 
 const adminSys = {
-  username: 'admin'
+  username: 'admin',
+  // 显式给测试用的 JWT 密钥：硬编码回落值已移除，无密钥时 generateToken 拒绝签发。
+  jwt_secret: 'test-admin-jwt-secret-0123456789abcdef'
 };
 const adminToken = await generateToken({ DB: makeSortOrderDb() }, adminSys);
 
